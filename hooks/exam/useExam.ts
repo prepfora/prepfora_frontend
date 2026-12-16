@@ -308,6 +308,8 @@ const useExam = () => {
             queryClient.invalidateQueries({ queryKey: ["leaderboard_me"] });
             queryClient.invalidateQueries({ queryKey: [URLS.USER_PROFILE] });
             queryClient.invalidateQueries({ queryKey: [URLS.USER_BEST_SCORE] });
+            queryClient.invalidateQueries({ queryKey: ["streaks_me"] });
+            queryClient.invalidateQueries({ queryKey: ["streaks_me_history"] });
         },
     });
 
