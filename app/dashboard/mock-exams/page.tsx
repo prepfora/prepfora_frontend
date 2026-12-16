@@ -16,6 +16,8 @@ import {
 } from "@/components/feature";
 import useExam from "@/hooks/exam/useExam";
 import useUser from "@/hooks/useUser";
+import useSubscription from "@/hooks/useSubscription";
+import { usePaywall } from "@/components/feature/dashboard/paywallContext";
 import { IExaminationReturn } from "@/types/exam";
 
 export default function MockExamsPage() {
@@ -29,6 +31,8 @@ export default function MockExamsPage() {
 
     const { useGetUserExaminations } = useExam();
     const { useGetProfile } = useUser();
+    const { isPro } = useSubscription();
+    const { openPaywall } = usePaywall();
     const { data: userProfile } = useGetProfile();
 
     const userId =
@@ -124,6 +128,12 @@ export default function MockExamsPage() {
     }, [rawList]);
 
     const handleStartExam = (curriculum: ExamCurriculum) => {
+        if (!isPro) {
+            openPaywall(
+                "Mock Exams are available on Prepfora Pro. Upgrade now to unlock full timed mock exam simulations!"
+            );
+            return;
+        }
         setSelectedCurriculum(curriculum);
     };
 
@@ -156,6 +166,33 @@ export default function MockExamsPage() {
     // Main Mock Exams View (Screenshot 1)
     return (
         <div className="w-full flex flex-col gap-6 max-w-[1400px] mx-auto pb-12 animate-fadeIn">
+            {!isPro && (
+                <div className="w-full bg-[#1D5CE5] text-white rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm">
+                    <div className="flex flex-col gap-1">
+                        <span className="text-xs font-bold uppercase tracking-wider text-white/80">
+                            Pro Feature
+                        </span>
+                        <h3 className="text-base sm:text-lg font-bold">
+                            Unlock Full Mock Exams with Prepfora Pro
+                        </h3>
+                        <p className="text-xs text-white/90">
+                            Simulate real JAMB, WAEC, NECO &amp; Post-UTME exams with self-timers, leaderboard rankings, and AI reports.
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={() =>
+                            openPaywall(
+                                "Mock Exams are available on Prepfora Pro. Upgrade now to unlock full timed mock exam simulations!"
+                            )
+                        }
+                        className="px-5 py-2.5 rounded-xl bg-white text-[#1D5CE5] font-bold text-xs sm:text-sm hover:bg-blue-50 transition-colors cursor-pointer shrink-0"
+                    >
+                        Upgrade to Pro
+                    </button>
+                </div>
+            )}
+
             {/* Active Exam Curriculums Section */}
             <section className="w-full flex flex-col gap-4">
                 <h2 className="text-xl font-bold text-neutral-900">

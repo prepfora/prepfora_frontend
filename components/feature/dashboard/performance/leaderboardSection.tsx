@@ -112,11 +112,10 @@ export default function LeaderboardSection({
                                         key={tab.id}
                                         type="button"
                                         onClick={() => onExamChange(tab.id)}
-                                        className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                                            isActive
+                                        className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${isActive
                                                 ? "bg-primary-300 text-white shadow-2xs"
                                                 : "text-neutral-600 hover:text-neutral-900 hover:bg-neutral-50"
-                                        }`}
+                                            }`}
                                     >
                                         {tab.label}
                                     </button>
@@ -134,11 +133,10 @@ export default function LeaderboardSection({
                                         key={typeFilter.id}
                                         type="button"
                                         onClick={() => onTypeChange(typeFilter.id)}
-                                        className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                                            isActive
+                                        className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${isActive
                                                 ? "bg-neutral-800 text-white shadow-2xs"
                                                 : "text-neutral-600 hover:text-neutral-900 hover:bg-neutral-50"
-                                        }`}
+                                            }`}
                                     >
                                         {typeFilter.label}
                                     </button>
@@ -197,9 +195,9 @@ export default function LeaderboardSection({
                                     <span className="text-xs font-semibold text-neutral-700 mt-1 line-clamp-1 max-w-[90px] text-center">
                                         {rank2.name}
                                     </span>
-                                    <span className="text-xs font-bold text-neutral-900">
+                                    {/* <span className="text-xs font-bold text-neutral-900">
                                         {rank2.points.toLocaleString()} PP
-                                    </span>
+                                    </span> */}
                                 </div>
                                 <div className="w-20 sm:w-24 md:w-28 h-36 sm:h-40 bg-[#E8C082] rounded-t-2xl flex items-start justify-center pt-3 shadow-xs">
                                     <span className="text-2xl sm:text-3xl font-black text-[#5C3F0C]">
@@ -225,9 +223,9 @@ export default function LeaderboardSection({
                                     <span className="text-sm font-bold text-neutral-900 mt-1 line-clamp-1 max-w-[120px] text-center">
                                         {rank1.name}
                                     </span>
-                                    <span className="text-xs sm:text-sm font-extrabold text-neutral-900">
+                                    {/* <span className="text-xs sm:text-sm font-extrabold text-neutral-900">
                                         {rank1.points.toLocaleString()} PP
-                                    </span>
+                                    </span> */}
                                 </div>
                                 <div className="w-24 sm:w-28 md:w-32 h-52 sm:h-60 bg-[#E59306] rounded-t-2xl flex items-start justify-center pt-3 shadow-xs">
                                     <span className="text-3xl sm:text-4xl font-black text-neutral-900">
@@ -251,9 +249,9 @@ export default function LeaderboardSection({
                                     <span className="text-xs font-semibold text-neutral-700 mt-1 line-clamp-1 max-w-[90px] text-center">
                                         {rank3.name}
                                     </span>
-                                    <span className="text-xs font-bold text-neutral-900">
+                                    {/* <span className="text-xs font-bold text-neutral-900">
                                         {rank3.points.toLocaleString()} PP
-                                    </span>
+                                    </span> */}
                                 </div>
                                 <div className="w-20 sm:w-24 md:w-28 h-28 sm:h-32 bg-[#F5D49D] rounded-t-2xl flex items-start justify-center pt-3 shadow-xs">
                                     <span className="text-2xl sm:text-3xl font-black text-[#664614]">
@@ -276,11 +274,10 @@ export default function LeaderboardSection({
                                 return (
                                     <div
                                         key={user.rank}
-                                        className={`w-full bg-white border rounded-2xl px-5 py-3.5 flex items-center justify-between shadow-2xs hover:shadow-xs transition-shadow ${
-                                            isCurrentUser
+                                        className={`w-full bg-white border rounded-2xl px-5 py-3.5 flex items-center justify-between shadow-2xs hover:shadow-xs transition-shadow ${isCurrentUser
                                                 ? "border-primary-300 bg-primary-50/40 ring-1 ring-primary-300"
                                                 : "border-[#E2EAF4]"
-                                        }`}
+                                            }`}
                                     >
                                         {/* Left: Rank Badge + Avatar + Name */}
                                         <div className="flex items-center gap-3 min-w-0">

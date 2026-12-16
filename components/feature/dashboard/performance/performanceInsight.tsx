@@ -2,32 +2,46 @@
 
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import { IntensityLevel } from "./performanceTypes";
-import { IExaminationReturn } from "@/types/exam";
+import { IStreakHistoryResponse, IStreakSummaryResponse } from "@/types/streak";
 
 type BlockLevel = IntensityLevel | "none";
 
 interface TimelineCell {
     dateLabel: string;
     count: number;
+    passed: number;
     level: BlockLevel;
 }
 
-const TIME_RANGES = ["Last 14 days", "Last 28 days", "Last 42 days"];
+const RANGE_OPTIONS: { label: string; days: number }[] = [
+    { label: "Last 14 days", days: 14 },
+    { label: "Last 28 days", days: 28 },
+    { label: "Last 42 days", days: 42 },
+];
 
 interface PerformanceInsightProps {
-    exams?: IExaminationReturn[];
-    streak?: number;
-    bestStreak?: number;
+    streakSummary?: IStreakSummaryResponse | null;
+    streakHistory?: IStreakHistoryResponse | null;
+    selectedDays?: number;
+    onDaysChange?: (days: number) => void;
+    isLoading?: boolean;
 }
 
 export default function PerformanceInsight({
-    exams = [],
-    streak = 0,
-    bestStreak = 0,
+    streakSummary = null,
+    streakHistory = null,
+    selectedDays = 14,
+    onDaysChange,
+    isLoading = false,
 }: PerformanceInsightProps) {
-    const [selectedRange, setSelectedRange] = useState("Last 14 days");
+    const [internalDays, setInternalDays] = useState<number>(selectedDays);
     const [isDropdownOpen, setIsDropdownOpen] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
+
+    const activeDays = onDaysChange ? selectedDays : internalDays;
+    const selectedRangeLabel =
+        RANGE_OPTIONS.find((opt) => opt.days === activeDays)?.label ||
+        `Last ${activeDays} days`;
 
     useEffect(() => {
         function handleClickOutside(e: MouseEvent) {
@@ -42,52 +56,63 @@ export default function PerformanceInsight({
         return () => document.removeEventListener("mousedown", handleClickOutside);
     }, []);
 
-    // Map exam counts per calendar day (YYYY-MM-DD)
-    const examsByDay = useMemo(() => {
-        const counts = new Map<string, number>();
-        exams.forEach((exam) => {
-            const rawDate = exam.created_at || exam.updated_at;
-            if (!rawDate) return;
-            const dt = new Date(rawDate);
-            if (isNaN(dt.getTime())) return;
-            const key = `${dt.getFullYear()}-${dt.getMonth()}-${dt.getDate()}`;
-            counts.set(key, (counts.get(key) || 0) + 1);
-        });
-        return counts;
-    }, [exams]);
-
-    // Build real heatmap rows based on selectedRange
+    // Build heatmap rows from GET /streaks/me/history
     const timelineRows = useMemo<TimelineCell[][]>(() => {
-        const totalDays =
-            selectedRange === "Last 42 days"
-                ? 42
-                : selectedRange === "Last 28 days"
-                ? 28
-                : 14;
+        const historyItems = streakHistory?.history || [];
 
-        const now = new Date();
-        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-        const cells: TimelineCell[] = [];
+        let cells: TimelineCell[] = [];
 
-        for (let i = totalDays - 1; i >= 0; i--) {
-            const day = new Date(today);
-            day.setDate(today.getDate() - i);
-            const key = `${day.getFullYear()}-${day.getMonth()}-${day.getDate()}`;
-            const count = examsByDay.get(key) || 0;
+        if (historyItems.length > 0) {
+            // Take the most recent `activeDays` items in chronological order
+            const sorted = [...historyItems]
+                .sort((a, b) => a.date.localeCompare(b.date))
+                .slice(-activeDays);
 
-            let level: BlockLevel = "none";
-            if (count >= 3) level = "high";
-            else if (count === 2) level = "mid";
-            else if (count === 1) level = "low";
+            cells = sorted.map((item) => {
+                const count = item.examinations_created ?? 0;
+                const passed = item.examinations_passed ?? 0;
+                let level: BlockLevel = "none";
+                if (count >= 3) level = "high";
+                else if (count === 2) level = "mid";
+                else if (count >= 1 || item.has_activity) level = "low";
 
-            cells.push({
-                dateLabel: day.toLocaleDateString("en-US", {
-                    month: "short",
-                    day: "numeric",
-                }),
-                count,
-                level,
+                // Parse YYYY-MM-DD safely without timezone drift
+                const parts = item.date.split("-").map(Number);
+                const dt =
+                    parts.length === 3
+                        ? new Date(parts[0], parts[1] - 1, parts[2])
+                        : new Date(item.date);
+                const dateLabel = !isNaN(dt.getTime())
+                    ? dt.toLocaleDateString("en-US", {
+                          month: "short",
+                          day: "numeric",
+                      })
+                    : item.date;
+
+                return {
+                    dateLabel,
+                    count,
+                    passed,
+                    level,
+                };
             });
+        } else {
+            // Render empty grid for the selected number of days while empty
+            const now = new Date();
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            for (let i = activeDays - 1; i >= 0; i--) {
+                const day = new Date(today);
+                day.setDate(today.getDate() - i);
+                cells.push({
+                    dateLabel: day.toLocaleDateString("en-US", {
+                        month: "short",
+                        day: "numeric",
+                    }),
+                    count: 0,
+                    passed: 0,
+                    level: "none",
+                });
+            }
         }
 
         const rows: TimelineCell[][] = [];
@@ -95,26 +120,33 @@ export default function PerformanceInsight({
             rows.push(cells.slice(i, i + 7));
         }
         return rows;
-    }, [examsByDay, selectedRange]);
+    }, [streakHistory, activeDays]);
 
-    // Derive Current Pace from real last 7 days vs previous 7 days
+    // Derive Current Pace from streakHistory (last 7 days vs prior 7 days) & streakSummary
     const paceInsight = useMemo(() => {
-        const ONE_DAY = 24 * 60 * 60 * 1000;
-        const now = Date.now();
-        let thisWeek = 0;
-        let lastWeek = 0;
+        const historyItems = streakHistory?.history || [];
+        const sorted = [...historyItems].sort((a, b) =>
+            a.date.localeCompare(b.date)
+        );
 
-        exams.forEach((exam) => {
-            const rawDate = exam.created_at || exam.updated_at;
-            if (!rawDate) return;
-            const ts = new Date(rawDate).getTime();
-            if (isNaN(ts)) return;
-            const diffDays = (now - ts) / ONE_DAY;
-            if (diffDays <= 7) thisWeek++;
-            else if (diffDays <= 14) lastWeek++;
-        });
+        const last7 = sorted.slice(-7);
+        const prev7 = sorted.slice(-14, -7);
 
-        if (exams.length === 0) {
+        const thisWeek = last7.reduce(
+            (sum, d) => sum + (d.examinations_created ?? 0),
+            0
+        );
+        const lastWeek = prev7.reduce(
+            (sum, d) => sum + (d.examinations_created ?? 0),
+            0
+        );
+        const totalCreated =
+            streakSummary?.total_examinations_created ??
+            streakHistory?.total_examinations_created ??
+            0;
+        const passRate = streakSummary?.pass_rate ?? 0;
+
+        if (totalCreated === 0) {
             return {
                 heading: "Getting Started",
                 body: "Take your first practice or mock exam to start tracking your study pace.",
@@ -130,7 +162,7 @@ export default function PerformanceInsight({
                 heading: "Gaining Momentum",
                 body:
                     lastWeek > 0
-                        ? `You completed ${thisWeek} exam${thisWeek > 1 ? "s" : ""} this week — ${pct}% more than last week.`
+                        ? `You completed ${thisWeek} exam${thisWeek > 1 ? "s" : ""} this week — ${pct}% more than last week.${passRate > 0 ? ` Pass rate: ${Math.round(passRate)}%.` : ""}`
                         : `You completed ${thisWeek} exam${thisWeek > 1 ? "s" : ""} this week. Keep up this great start!`,
             };
         }
@@ -138,7 +170,7 @@ export default function PerformanceInsight({
         if (thisWeek === lastWeek && thisWeek > 0) {
             return {
                 heading: "Steady Pace",
-                body: `You completed ${thisWeek} exam${thisWeek > 1 ? "s" : ""} this week, matching last week's pace.`,
+                body: `You completed ${thisWeek} exam${thisWeek > 1 ? "s" : ""} this week, matching last week's pace.${passRate > 0 ? ` Pass rate: ${Math.round(passRate)}%.` : ""}`,
             };
         }
 
@@ -147,32 +179,50 @@ export default function PerformanceInsight({
             body:
                 lastWeek > 0
                     ? `You completed ${thisWeek} exam${thisWeek === 1 ? "" : "s"} this week vs ${lastWeek} last week. Try a quick session!`
-                    : `You have ${exams.length} total exam${exams.length > 1 ? "s" : ""} completed. Practice today to build momentum!`,
+                    : `You have ${totalCreated} total exam${totalCreated > 1 ? "s" : ""} created. Practice today to build momentum!`,
         };
-    }, [exams]);
+    }, [streakHistory, streakSummary]);
 
-    // Derive Daily Habit from real streak & bestStreak
+    // Derive Daily Habit from GET /streaks/me
     const habitInsight = useMemo(() => {
-        if (streak >= 3) {
+        const currentStreak =
+            streakSummary?.current_streak ?? streakHistory?.current_streak ?? 0;
+        const longestStreak =
+            streakSummary?.longest_streak ?? streakHistory?.longest_streak ?? 0;
+        const isActiveToday = streakSummary?.is_active_today ?? false;
+
+        if (currentStreak >= 3) {
             return {
                 heading: "Consistent",
-                body: `${streak}-day practice streak${bestStreak > streak ? ` (Best: ${bestStreak} days)` : ""}`,
+                body: `${currentStreak}-day practice streak${
+                    longestStreak > currentStreak
+                        ? ` (Best: ${longestStreak} days)`
+                        : isActiveToday
+                        ? " · Active today!"
+                        : ""
+                }`,
             };
         }
-        if (streak > 0) {
+        if (currentStreak > 0) {
             return {
                 heading: "Building Habit",
-                body: `${streak}-day practice streak${bestStreak > streak ? ` · Personal best: ${bestStreak} days` : ""}`,
+                body: `${currentStreak}-day practice streak${
+                    longestStreak > currentStreak
+                        ? ` · Personal best: ${longestStreak} days`
+                        : isActiveToday
+                        ? " · Active today!"
+                        : ""
+                }`,
             };
         }
         return {
             heading: "Start a Streak",
             body:
-                bestStreak > 0
-                    ? `Personal best: ${bestStreak} day${bestStreak > 1 ? "s" : ""}. Practice today to restart!`
+                longestStreak > 0
+                    ? `Personal best: ${longestStreak} day${longestStreak > 1 ? "s" : ""}. Practice today to restart!`
                     : "Practice daily to build your study streak",
         };
-    }, [streak, bestStreak]);
+    }, [streakSummary, streakHistory]);
 
     const getIntensityColor = (level: BlockLevel) => {
         if (level === "none") return "bg-[#F1F5F9]";
@@ -196,7 +246,7 @@ export default function PerformanceInsight({
                         onClick={() => setIsDropdownOpen((prev) => !prev)}
                         className="h-9 px-3.5 bg-white border border-neutral-300 rounded-xl text-xs font-semibold text-neutral-700 hover:border-neutral-400 flex items-center gap-2 cursor-pointer shadow-xs"
                     >
-                        <span>{selectedRange}</span>
+                        <span>{selectedRangeLabel}</span>
                         <svg
                             width="14"
                             height="14"
@@ -214,21 +264,25 @@ export default function PerformanceInsight({
 
                     {isDropdownOpen && (
                         <div className="absolute right-0 mt-1.5 w-36 bg-white border border-neutral-200 rounded-xl shadow-lg py-1 z-20">
-                            {TIME_RANGES.map((range) => (
+                            {RANGE_OPTIONS.map((option) => (
                                 <button
-                                    key={range}
+                                    key={option.days}
                                     type="button"
                                     onClick={() => {
-                                        setSelectedRange(range);
+                                        if (onDaysChange) {
+                                            onDaysChange(option.days);
+                                        } else {
+                                            setInternalDays(option.days);
+                                        }
                                         setIsDropdownOpen(false);
                                     }}
                                     className={`w-full text-left px-3.5 py-1.5 text-xs transition-colors cursor-pointer ${
-                                        selectedRange === range
+                                        activeDays === option.days
                                             ? "bg-primary-50 text-primary-300 font-bold"
                                             : "text-neutral-700 hover:bg-neutral-50"
                                     }`}
                                 >
-                                    {range}
+                                    {option.label}
                                 </button>
                             ))}
                         </div>
@@ -294,13 +348,23 @@ export default function PerformanceInsight({
                 </div>
 
                 {/* Heatmap Blocks (7 columns per row) */}
-                <div className="flex flex-col gap-2 my-1">
+                <div
+                    className={`flex flex-col gap-2 my-1 ${
+                        isLoading ? "animate-pulse opacity-60" : ""
+                    }`}
+                >
                     {timelineRows.map((row, rIdx) => (
                         <div key={rIdx} className="grid grid-cols-7 gap-2.5">
                             {row.map((cell, cIdx) => (
                                 <div
                                     key={cIdx}
-                                    title={`${cell.dateLabel}: ${cell.count} exam${cell.count === 1 ? "" : "s"}`}
+                                    title={`${cell.dateLabel}: ${cell.count} exam${
+                                        cell.count === 1 ? "" : "s"
+                                    }${
+                                        cell.passed > 0
+                                            ? ` (${cell.passed} passed)`
+                                            : ""
+                                    }`}
                                     className={`h-9 rounded-xl transition-transform hover:scale-105 ${getIntensityColor(
                                         cell.level
                                     )}`}

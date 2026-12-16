@@ -24,5 +24,10 @@ export const URLS = {
     BADGES: "/badges",
     BADGES_ME: "/badges/me",
     NOTIFICATIONS: "/notifications",
+    PAYMENT_PLANS: "/payment-plans",
+    PAYMENTS: "/payments",
+    PAYMENTS_ME: "/payments/me",
+    STREAKS_ME: "/streaks/me",
+    STREAKS_ME_HISTORY: "/streaks/me/history",
 };
 
