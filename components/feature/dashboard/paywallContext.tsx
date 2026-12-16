@@ -19,6 +19,7 @@ export function PaywallProvider({ children }: { children: React.ReactNode }) {
     const [onSuccessCb, setOnSuccessCb] = useState<(() => void) | undefined>(undefined);
 
     const openPaywall = useCallback((msg?: string, onUpgradeSuccess?: () => void) => {
+        if (process.env.NEXT_PUBLIC_ENABLE_PAYWALL === "false") return;
         setReason(msg);
         setOnSuccessCb(() => onUpgradeSuccess);
         setIsOpen(true);

@@ -20,7 +20,7 @@ import { useDashboardExam } from "@/components/feature/dashboard/dashboardContex
 export default function PerformancePage() {
     const { selectedExam: navbarExam } = useDashboardExam();
     const [activeExam, setActiveExam] = useState<string>("jamb");
-    const [selectedType, setSelectedType] = useState<string>("");
+    const selectedType = "mock";
     const [insightDays, setInsightDays] = useState<number>(14);
 
     // Sync initial exam filter from dashboard navbar
@@ -268,7 +268,6 @@ export default function PerformancePage() {
                         selectedExam={activeExam}
                         onExamChange={(exam) => setActiveExam(exam)}
                         selectedType={selectedType}
-                        onTypeChange={(type) => setSelectedType(type)}
                     />
                 </div>
 

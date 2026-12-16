@@ -51,7 +51,10 @@ export default function useSubscription() {
         }
     );
 
+    const isPaywallEnabled = process.env.NEXT_PUBLIC_ENABLE_PAYWALL !== "false";
+
     const isPro = useMemo(() => {
+        if (!isPaywallEnabled) return true;
         const verifiedPayments = myPaymentsResponse?.data || [];
         return verifiedPayments.some((payment) => {
             if (payment.status !== "verified") return false;
@@ -59,7 +62,7 @@ export default function useSubscription() {
             // Any verified non-free payment grants Pro access
             return planName !== "free";
         });
-    }, [myPaymentsResponse]);
+    }, [myPaymentsResponse, isPaywallEnabled]);
 
     const todayPracticeCount = useMemo(() => {
         const exams = practiceExamsResponse?.data || [];
