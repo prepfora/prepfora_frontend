@@ -7,4 +7,6 @@ export type IconSvgProps = SVGProps<SVGSVGElement> & {
 export * from "./analytics";
 export * from "./badges";
 export * from "./notification";
+export * from "./payment";
+export * from "./streak";
 

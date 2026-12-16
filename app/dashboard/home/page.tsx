@@ -17,9 +17,9 @@ import useAnalytics from "@/hooks/useAnalytics";
 import useBadges from "@/hooks/useBadges";
 import useExam from "@/hooks/exam/useExam";
 import useLeaderboard from "@/hooks/useLeaderboard";
+import useStreaks from "@/hooks/useStreaks";
 import useUser from "@/hooks/useUser";
 import { IGlobalSubjectPerformance } from "@/types/analytics";
-import { IExaminationReturn } from "@/types/exam";
 
 const formatSubjectName = (name: string): string => {
     const customNames: Record<string, string> = {
@@ -72,61 +72,6 @@ const formatRelativeTime = (dateString?: string | null): string => {
     });
 };
 
-const calculateStreaks = (exams: IExaminationReturn[]) => {
-    if (!exams || exams.length === 0) {
-        return { current: 0, best: 0 };
-    }
-
-    const uniqueDays = Array.from(
-        new Set(
-            exams
-                .map((e) => e.created_at || e.updated_at)
-                .filter(Boolean)
-                .map((d) => {
-                    const dt = new Date(d as string);
-                    if (isNaN(dt.getTime())) return null;
-                    return new Date(dt.getFullYear(), dt.getMonth(), dt.getDate()).getTime();
-                })
-                .filter((t): t is number => t !== null)
-        )
-    ).sort((a, b) => b - a);
-
-    if (uniqueDays.length === 0) {
-        return { current: 0, best: 0 };
-    }
-
-    const ONE_DAY = 24 * 60 * 60 * 1000;
-    const now = new Date();
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-
-    // Calculate current streak (must include today or yesterday)
-    let current = 0;
-    if (uniqueDays[0] === today || uniqueDays[0] === today - ONE_DAY) {
-        current = 1;
-        for (let i = 1; i < uniqueDays.length; i++) {
-            if (uniqueDays[i - 1] - uniqueDays[i] === ONE_DAY) {
-                current++;
-            } else {
-                break;
-            }
-        }
-    }
-
-    // Calculate longest streak
-    let best = 1;
-    let running = 1;
-    for (let i = 1; i < uniqueDays.length; i++) {
-        if (uniqueDays[i - 1] - uniqueDays[i] === ONE_DAY) {
-            running++;
-            if (running > best) best = running;
-        } else {
-            running = 1;
-        }
-    }
-
-    return { current, best };
-};
-
 export default function DashboardHome() {
     const { selectedExam: navbarExam } = useDashboardExam();
     const activeExam = useMemo(() => {
@@ -152,6 +97,13 @@ export default function DashboardHome() {
     const { useGetGlobalPerformance } = useAnalytics();
     const { useGetMyBadges } = useBadges();
     const { useGetUserExaminations } = useExam();
+    const { useGetMyStreakSummary } = useStreaks();
+
+    // Fetch User's Streak Summary (GET /streaks/me)
+    const { data: streakSummaryResponse } = useGetMyStreakSummary(undefined, {
+        enable: Boolean(userId),
+    });
+    const streakSummary = streakSummaryResponse?.data || null;
 
     // 1. Fetch Leaderboard & User Rank (same endpoints as Performance page)
     const { data: leaderboardResponse, isLoading: isLeaderboardLoading } = useGetLeaderboard(
@@ -228,12 +180,18 @@ export default function DashboardHome() {
     // Derive stats from real endpoint data (Best Score strictly from GET /users/me/best-score for JAMB mock only)
     const bestScore = isJambExam ? (bestScoreResponse?.data?.best_score ?? 0) : 0;
     const prepPoints = myRankData?.prep_points ?? profile?.prep_points ?? 0;
-    const totalExamsTaken = myRankData?.total_exams ?? recentExams.length;
+    const totalExamsTaken =
+        streakSummary?.total_examinations_created ??
+        myRankData?.total_exams ??
+        recentExams.length;
     const averageScore = myRankData?.average_score ?? 0;
     const readinessPercent =
         averageScore > 0 ? Math.min(100, Math.round((averageScore / 400) * 100)) : 0;
 
-    const streaks = useMemo(() => calculateStreaks(recentExams), [recentExams]);
+    const streaks = {
+        current: streakSummary?.current_streak ?? 0,
+        best: streakSummary?.longest_streak ?? 0,
+    };
 
     // Badge display element for the 4th stat card
     const renderBadgesVisual = () => {

@@ -4,6 +4,11 @@ import React, { useState, useEffect, useRef, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { SubjectCardData } from "./practiceSubjectCard";
 import useExam from "@/hooks/exam/useExam";
+import useSubscription, {
+    FREE_MAX_DAILY_SESSIONS,
+    FREE_MAX_QUESTIONS,
+} from "@/hooks/useSubscription";
+import { usePaywall } from "../paywallContext";
 
 export interface SelectedSubjectItem {
     name: string;
@@ -88,6 +93,8 @@ export default function StartPracticeModal({
     const router = useRouter();
     const { useGetSubject, checkMultiSubjectQuestions } = useExam();
     const { data: subjectsData, isLoading: isSubjectsLoading } = useGetSubject();
+    const { isPro, hasReachedDailySessionLimit } = useSubscription();
+    const { openPaywall } = usePaywall();
 
     const [step, setStep] = useState<ModalStep>("subject");
 
@@ -408,6 +415,12 @@ export default function StartPracticeModal({
         } else if (step === "school") {
             setStep("questions");
         } else if (step === "questions") {
+            if (!isPro && questionCount > FREE_MAX_QUESTIONS) {
+                openPaywall(
+                    `Free mode allows up to ${FREE_MAX_QUESTIONS} practice questions per session. Upgrade to Pro for unlimited questions!`
+                );
+                return;
+            }
             const rec = getRecommendedTime(totalQuestionCount);
             setHours(rec.hours);
             setMinutes(rec.minutes);
@@ -415,6 +428,12 @@ export default function StartPracticeModal({
             setTimeTab("recommended");
             setStep("time");
         } else if (step === "time") {
+            if (timeTab === "custom" && !isPro) {
+                openPaywall(
+                    "Self Timer is a Pro feature. Free mode includes Auto Recommended Time."
+                );
+                return;
+            }
             if (timeTab === "recommended") {
                 const rec = getRecommendedTime(totalQuestionCount);
                 setHours(rec.hours);
@@ -424,6 +443,12 @@ export default function StartPracticeModal({
             setSubmitError(null);
             setStep("summary");
         } else if (step === "summary") {
+            if (!isPro && hasReachedDailySessionLimit) {
+                openPaywall(
+                    `You have reached your Free limit of ${FREE_MAX_DAILY_SESSIONS} practice sessions per day. Upgrade to Pro for unlimited sessions!`
+                );
+                return;
+            }
             if (!hasRequiredSubjects || started || isCheckingSubmit) {
                 return;
             }
@@ -945,13 +970,24 @@ export default function StartPracticeModal({
                         <div className="flex flex-col gap-3">
                             {QUESTION_OPTIONS.map((count) => {
                                 const isSelected = questionCount === count;
+                                const isProOnlyCount = !isPro && count > FREE_MAX_QUESTIONS;
                                 return (
                                     <button
                                         key={count}
                                         type="button"
-                                        onClick={() => setQuestionCount(count)}
+                                        onClick={() => {
+                                            if (isProOnlyCount) {
+                                                openPaywall(
+                                                    `Free mode allows up to ${FREE_MAX_QUESTIONS} practice questions per session. Upgrade to Pro for unlimited questions!`
+                                                );
+                                                return;
+                                            }
+                                            setQuestionCount(count);
+                                        }}
                                         className={`w-full h-13 px-4 rounded-xl border flex items-center justify-between text-left transition-all cursor-pointer ${isSelected
                                             ? "bg-[#E8FAF3] border-[#52C498] text-neutral-900 font-semibold"
+                                            : isProOnlyCount
+                                            ? "bg-neutral-50 border-neutral-200 text-neutral-500 font-medium hover:border-primary-300"
                                             : "bg-white border-neutral-200 text-neutral-800 font-medium hover:border-neutral-300"
                                             }`}
                                     >
@@ -962,6 +998,11 @@ export default function StartPracticeModal({
                                                     ? `questions / subject (${count * subjectCount} total)`
                                                     : "questions"}
                                             </span>
+                                            {isProOnlyCount && (
+                                                <span className="ml-1 px-2 py-0.5 rounded-full bg-primary-50 text-primary-300 text-[10px] font-bold uppercase">
+                                                    PRO
+                                                </span>
+                                            )}
                                         </div>
 
                                         {isSelected && (
@@ -1029,13 +1070,26 @@ export default function StartPracticeModal({
                             </button>
                             <button
                                 type="button"
-                                onClick={() => setTimeTab("custom")}
-                                className={`pb-2.5 px-4 sm:px-6 text-sm sm:text-base font-semibold transition-all relative cursor-pointer ${timeTab === "custom"
+                                onClick={() => {
+                                    if (!isPro) {
+                                        openPaywall(
+                                            "Access to Self Timer is a Pro feature. Free mode includes Auto Recommended Time."
+                                        );
+                                        return;
+                                    }
+                                    setTimeTab("custom");
+                                }}
+                                className={`pb-2.5 px-4 sm:px-6 text-sm sm:text-base font-semibold transition-all relative cursor-pointer flex items-center gap-1.5 ${timeTab === "custom"
                                     ? "text-primary-300"
                                     : "text-neutral-900 hover:text-neutral-600"
                                     }`}
                             >
-                                Set Time
+                                <span>Set Time</span>
+                                {!isPro && (
+                                    <span className="px-1.5 py-0.5 rounded-full bg-primary-50 text-primary-300 text-[10px] font-bold uppercase">
+                                        PRO
+                                    </span>
+                                )}
                                 {timeTab === "custom" && (
                                     <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary-300 rounded-full" />
                                 )}
