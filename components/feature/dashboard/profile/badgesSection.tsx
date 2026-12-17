@@ -2,6 +2,7 @@
 
 import React from "react";
 import { ProfileBadgeItem } from "./profileTypes";
+import { getBadgeImage } from "@/config/badges";
 
 interface BadgesSectionProps {
     badges: ProfileBadgeItem[];
@@ -21,14 +22,15 @@ const formatEarnedDate = (dateString?: string | null): string | null => {
 
 export default function BadgesSection({ badges, isLoading = false }: BadgesSectionProps) {
     const renderBadgeIcon = (badge: ProfileBadgeItem) => {
-        if (badge.image && (badge.image.startsWith("http") || badge.image.startsWith("/"))) {
+        const badgeImg = getBadgeImage(badge.code, badge.name, badge.image);
+        if (badgeImg) {
             return (
-                <div className="w-12 h-12 rounded-full overflow-hidden border border-amber-200 bg-amber-50 flex items-center justify-center shrink-0">
+                <div className="w-12 h-12 flex items-center justify-center shrink-0">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                        src={badge.image}
+                        src={badgeImg}
                         alt={badge.name}
-                        className="w-full h-full object-cover"
+                        className="w-full h-full object-contain"
                     />
                 </div>
             );
