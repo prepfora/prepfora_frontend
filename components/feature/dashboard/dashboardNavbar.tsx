@@ -5,8 +5,8 @@ import { ArrowDown2, NotificationBing } from "iconsax-reactjs";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { StartPracticeModal, SubjectCardData, PracticeConfig } from "./practice";
 import NotificationsModal from "./notificationsModal";
+import ComingSoonModal from "./comingSoonModal";
 import { useDashboardExam } from "./dashboardContext";
-import { showNotice } from "@/config/toast";
 import useExam from "@/hooks/exam/useExam";
 import useUser from "@/hooks/useUser";
 import useNotifications from "@/hooks/useNotifications";
@@ -40,6 +40,7 @@ const EXAM_OPTIONS = [
 export default function DashboardNavbar() {
     const { selectedExam, setSelectedExam } = useDashboardExam();
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [comingSoonExam, setComingSoonExam] = useState<string | null>(null);
     const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
     const [notificationsPage, setNotificationsPage] = useState(1);
     const [markingNotificationId, setMarkingNotificationId] = useState<string | null>(null);
@@ -116,7 +117,7 @@ export default function DashboardNavbar() {
 
     const handleSelectExam = (item: { id: string; name: string }) => {
         if (item.id !== "jamb") {
-            showNotice(`${item.name} is coming soon!`);
+            setComingSoonExam(item.name);
             return;
         }
         setSelectedExam(item.id);
@@ -348,6 +349,12 @@ export default function DashboardNavbar() {
                 page={notificationsPage}
                 totalPages={notificationsTotalPages}
                 onPageChange={(nextPage) => setNotificationsPage(nextPage)}
+            />
+
+            <ComingSoonModal
+                isOpen={Boolean(comingSoonExam)}
+                onClose={() => setComingSoonExam(null)}
+                examName={comingSoonExam || undefined}
             />
         </>
     );
