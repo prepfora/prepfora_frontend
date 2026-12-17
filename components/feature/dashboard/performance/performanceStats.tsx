@@ -3,6 +3,7 @@
 import React from "react";
 import { PerformanceStat } from "./performanceTypes";
 import { IUserBadgeDetailResponse } from "@/types/badges";
+import { getBadgeImage } from "@/config/badges";
 
 interface PerformanceStatsProps {
     stats?: PerformanceStat[];
@@ -62,16 +63,6 @@ export default function PerformanceStats({
                         ? `Personal Best: ${safeBestStreak} day${safeBestStreak > 1 ? "s" : ""}`
                         : "Start practicing to build a streak",
                 iconType: "streak",
-            },
-            {
-                title: "PrepPoints",
-                value: safePoints.toLocaleString(),
-                subUnit: "points",
-                footerText:
-                    safeTotalExams > 0
-                        ? `Across ${safeTotalExams} completed exam${safeTotalExams > 1 ? "s" : ""}`
-                        : "Earn points by taking exams",
-                iconType: "points",
             },
             {
                 title: "Recently Earned Badges",
@@ -147,18 +138,19 @@ export default function PerformanceStats({
                     <div className="flex items-center gap-2">
                         {badges.slice(0, 3).map((item, idx) => {
                             const badge = item.badge;
-                            if (badge.image && (badge.image.startsWith("http") || badge.image.startsWith("/"))) {
+                            const badgeImg = getBadgeImage(badge.code, badge.title, badge.image);
+                            if (badgeImg) {
                                 return (
                                     <div
                                         key={badge.id || idx}
                                         title={`${badge.title}${badge.description ? `: ${badge.description}` : ""}`}
-                                        className="w-8 h-8 rounded-full overflow-hidden border border-amber-300 shadow-xs flex items-center justify-center bg-amber-50"
+                                        className="w-9 h-9 rounded-full overflow-hidden flex items-center justify-center bg-white cursor-pointer hover:scale-105 transition-transform"
                                     >
                                         {/* eslint-disable-next-line @next/next/no-img-element */}
                                         <img
-                                            src={badge.image}
+                                            src={badgeImg}
                                             alt={badge.title}
-                                            className="w-full h-full object-cover"
+                                            className="w-full h-full object-contain"
                                         />
                                     </div>
                                 );
@@ -203,7 +195,7 @@ export default function PerformanceStats({
     };
 
     return (
-        <section className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <section className="w-full grid grid-cols-1 sm:grid-cols-3 gap-4">
             {stats.map((stat, index) => (
                 <div
                     key={index}

@@ -1,6 +1,7 @@
 export interface ProfileBadgeItem {
     id: string;
     name: string;
+    code?: string | null;
     description?: string;
     image?: string;
     earnedAt?: string | null;

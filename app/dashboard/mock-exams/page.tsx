@@ -212,14 +212,71 @@ export default function MockExamsPage() {
         const baseAnalysis =
             MOCK_ANALYSIS_DATA[item.examCode] || MOCK_ANALYSIS_DATA["jamb"];
 
-        const analysisData: ExamAnalysisData = item.rawExam
-            ? {
-                  ...baseAnalysis,
-                  examTitle: item.examTitle,
-                  totalScore: item.rawExam.total_score ?? baseAnalysis.totalScore,
-                  maxScore: item.rawExam.total_question ?? baseAnalysis.maxScore,
-              }
-            : baseAnalysis;
+        if (!item.rawExam) {
+            setActiveAnalysis(baseAnalysis);
+            return;
+        }
+
+        const raw = item.rawExam;
+        const subjects =
+            Array.isArray(raw.subjects) && raw.subjects.length > 0
+                ? raw.subjects
+                : ["General"];
+
+        const totalQuestions = raw.total_question || subjects.length * 20;
+        const perSubjectMax = Math.max(
+            1,
+            Math.round(totalQuestions / subjects.length)
+        );
+        const totalCorrect = Array.isArray(raw.correct_questions)
+            ? raw.correct_questions.length
+            : Math.max(
+                  0,
+                  (raw.total_questions_answered ?? 0) -
+                      (raw.total_questions_failed ?? 0)
+              );
+
+        const sections = subjects.map((subj, idx) => {
+            const formattedName =
+                subj.charAt(0).toUpperCase() + subj.slice(1).replace(/_/g, " ");
+
+            // Check if correct_questions entries are tagged with subject name
+            const subjectTaggedCorrect = Array.isArray(raw.correct_questions)
+                ? raw.correct_questions.filter((q) =>
+                      String(q).toLowerCase().includes(subj.toLowerCase())
+                  ).length
+                : 0;
+
+            const estimatedCorrect =
+                subjectTaggedCorrect > 0
+                    ? subjectTaggedCorrect
+                    : Math.floor(totalCorrect / subjects.length) +
+                      (idx < totalCorrect % subjects.length ? 1 : 0);
+
+            const secScore = Math.min(perSubjectMax, estimatedCorrect);
+            const accuracy = Math.round((secScore / perSubjectMax) * 100);
+
+            return {
+                title: formattedName,
+                score: secScore,
+                maxScore: perSubjectMax,
+                percentile: `${accuracy}% accuracy`,
+                timeSpent: raw.time || "Completed",
+            };
+        });
+
+        const maxScore =
+            item.examCode === "jamb" ? 400 : raw.total_question ?? 100;
+        const totalScore = raw.total_score ?? 0;
+
+        const analysisData: ExamAnalysisData = {
+            ...baseAnalysis,
+            examTitle: item.examTitle,
+            totalScore,
+            maxScore,
+            percentileMessage: `You got ${totalCorrect} out of ${totalQuestions} questions correct.`,
+            sections,
+        };
 
         setActiveAnalysis(analysisData);
     };

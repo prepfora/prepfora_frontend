@@ -19,6 +19,7 @@ import useExam from "@/hooks/exam/useExam";
 import useLeaderboard from "@/hooks/useLeaderboard";
 import useStreaks from "@/hooks/useStreaks";
 import useUser from "@/hooks/useUser";
+import { getBadgeImage } from "@/config/badges";
 import { IGlobalSubjectPerformance } from "@/types/analytics";
 
 const formatSubjectName = (name: string): string => {
@@ -208,21 +209,19 @@ export default function DashboardHome() {
                 <div className="flex items-center -space-x-2">
                     {userBadges.slice(0, 3).map((item, idx) => {
                         const badge = item.badge;
-                        if (
-                            badge.image &&
-                            (badge.image.startsWith("http") || badge.image.startsWith("/"))
-                        ) {
+                        const badgeImg = getBadgeImage(badge.code, badge.title, badge.image);
+                        if (badgeImg) {
                             return (
                                 <div
                                     key={badge.id || idx}
                                     title={badge.title}
-                                    className="w-8 h-8 rounded-full overflow-hidden border-2 border-white shadow-xs bg-amber-50"
+                                    className="w-9 h-9 rounded-full overflow-hidden border-2 border-white shadow-xs bg-white"
                                 >
                                     {/* eslint-disable-next-line @next/next/no-img-element */}
                                     <img
-                                        src={badge.image}
+                                        src={badgeImg}
                                         alt={badge.title}
-                                        className="w-full h-full object-cover"
+                                        className="w-full h-full object-contain"
                                     />
                                 </div>
                             );
