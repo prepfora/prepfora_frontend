@@ -6,9 +6,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { StartPracticeModal, SubjectCardData, PracticeConfig } from "./practice";
 import NotificationsModal from "./notificationsModal";
 import { useDashboardExam } from "./dashboardContext";
+import { showError } from "@/config/toast";
 import useExam from "@/hooks/exam/useExam";
 import useUser from "@/hooks/useUser";
 import useNotifications from "@/hooks/useNotifications";
+import useSubscription from "@/hooks/useSubscription";
+import { usePaywall } from "./paywallContext";
 import { ICreateExaminationPayload } from "@/types/exam";
 import { Logo } from "@/components/icons";
 import { UserAvatar } from "@/components/common";
@@ -60,6 +63,8 @@ export default function DashboardNavbar() {
     const { useGetProfile } = useUser();
     const { data: userProfile } = useGetProfile();
     const { useGetNotifications, markAsRead } = useNotifications();
+    const { isPro } = useSubscription();
+    const { openPaywall } = usePaywall();
 
     const userId =
         userProfile?.data?.id ||
@@ -109,8 +114,29 @@ export default function DashboardNavbar() {
 
     const currentExamName = options.find((item) => item.id === selectedExam)?.name || "JAMB";
 
+    const handleSelectExam = (item: { id: string; name: string }) => {
+        if (item.id !== "jamb") {
+            showError(`${item.name} is coming soon!`);
+            return;
+        }
+        setSelectedExam(item.id);
+    };
+
+    const handleOpenExamModal = () => {
+        setSelectedSubject(null);
+        setIsModalOpen(true);
+    };
+
     // Create examination using POST /examination (create_examination_examination_post)
     const handleStartPractice = async (config: PracticeConfig) => {
+        const mode = config.type === "mock" ? "mock" : "practice";
+        if (mode === "mock" && !isPro) {
+            openPaywall(
+                "Mock Exams are available on Prepfora Pro. Upgrade now to unlock full timed mock exam simulations!"
+            );
+            return;
+        }
+
         const effectiveUserId =
             userId || "c90c74fb-300c-43f1-b847-fcfbebf50ddb"; // Fallback guest ID
 
@@ -128,7 +154,7 @@ export default function DashboardNavbar() {
 
         const payload: ICreateExaminationPayload = {
             user_id: effectiveUserId,
-            type: "practice",
+            type: mode,
             subjects: subjectNames,
             exam_year: config.year || "2024",
             exam_type: examType,
@@ -201,7 +227,7 @@ export default function DashboardNavbar() {
                                         key={item.id}
                                         type="button"
                                         onClick={() => {
-                                            setSelectedExam(item.id);
+                                            handleSelectExam(item);
                                             setShowMobileMenu(false);
                                         }}
                                         className={`w-full text-left px-3 py-1.5 text-xs font-medium hover:bg-neutral-50 transition-colors cursor-pointer ${selectedExam === item.id
@@ -217,18 +243,15 @@ export default function DashboardNavbar() {
                     </div>
                 </div>
 
-                {/* Right Actions: Start Practice, Notifications, Avatar */}
+                {/* Right Actions: Start Exam, Notifications, Avatar */}
                 <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
                     <button
                         type="button"
-                        onClick={() => {
-                            setSelectedSubject(null);
-                            setIsModalOpen(true);
-                        }}
+                        onClick={handleOpenExamModal}
                         disabled={createExamination.isPending}
                         className="bg-primary-300 hover:bg-primary-250 active:scale-[0.98] text-white font-semibold text-[11px] sm:text-xs px-2.5 sm:px-4 h-8 sm:h-9 rounded-xl transition-all shadow-xs whitespace-nowrap cursor-pointer disabled:opacity-60"
                     >
-                        {createExamination.isPending ? "Loading..." : "Start Practice"}
+                        {createExamination.isPending ? "Loading..." : "Start Exam"}
                     </button>
 
                     <button
@@ -269,7 +292,7 @@ export default function DashboardNavbar() {
                         <button
                             key={item.id}
                             type="button"
-                            onClick={() => setSelectedExam(item.id)}
+                            onClick={() => handleSelectExam(item)}
                             className={`${selectedExam === item.id
                                 ? "bg-secondary-50 border-secondary-300 text-secondary-300 font-semibold"
                                 : "text-neutral-500 border-transparent hover:text-neutral-700"
@@ -282,13 +305,10 @@ export default function DashboardNavbar() {
 
                 <div className="flex justify-end gap-4 xl:gap-6 items-center shrink-0">
                     <CustomButton
-                        onClick={() => {
-                            setSelectedSubject(null);
-                            setIsModalOpen(true);
-                        }}
+                        onClick={handleOpenExamModal}
                         loading={createExamination.isPending}
                     >
-                        Start Practicing
+                        Start Exam
                     </CustomButton>
                     <button
                         type="button"
