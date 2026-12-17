@@ -101,7 +101,7 @@ export default function LeaderboardSection({
 
                 {/* Exam Tabs & Mode Switchers */}
                 <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
-                    {onExamChange && (
+                    {/* {onExamChange && (
                         <div className="flex items-center bg-white border border-[#E2EAF4] rounded-2xl p-1 shadow-2xs">
                             {EXAM_TABS.map((tab) => {
                                 const isActive =
@@ -122,7 +122,7 @@ export default function LeaderboardSection({
                                 );
                             })}
                         </div>
-                    )}
+                    )} */}
 
                     {onTypeChange && (
                         <div className="flex items-center bg-white border border-[#E2EAF4] rounded-2xl p-1 shadow-2xs">
@@ -134,8 +134,8 @@ export default function LeaderboardSection({
                                         type="button"
                                         onClick={() => onTypeChange(typeFilter.id)}
                                         className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${isActive
-                                                ? "bg-neutral-800 text-white shadow-2xs"
-                                                : "text-neutral-600 hover:text-neutral-900 hover:bg-neutral-50"
+                                            ? "bg-neutral-800 text-white shadow-2xs"
+                                            : "text-neutral-600 hover:text-neutral-900 hover:bg-neutral-50"
                                             }`}
                                     >
                                         {typeFilter.label}
@@ -275,8 +275,8 @@ export default function LeaderboardSection({
                                     <div
                                         key={user.rank}
                                         className={`w-full bg-white border rounded-2xl px-5 py-3.5 flex items-center justify-between shadow-2xs hover:shadow-xs transition-shadow ${isCurrentUser
-                                                ? "border-primary-300 bg-primary-50/40 ring-1 ring-primary-300"
-                                                : "border-[#E2EAF4]"
+                                            ? "border-primary-300 bg-primary-50/40 ring-1 ring-primary-300"
+                                            : "border-[#E2EAF4]"
                                             }`}
                                     >
                                         {/* Left: Rank Badge + Avatar + Name */}
