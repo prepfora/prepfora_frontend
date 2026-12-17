@@ -1187,7 +1187,13 @@ function ExamContent() {
                 onClose={() => setIsSummaryOpen(false)}
                 subjectTitle={subjectTitleParam}
                 score={endExamData?.score !== undefined ? endExamData.score : scoreCount}
-                totalScore={totalScore}
+                totalScore={
+                    endExamData?.is_jamb ||
+                    typeParam.toLowerCase() === "utme" ||
+                    typeParam.toLowerCase() === "jamb"
+                        ? 400
+                        : totalScore
+                }
                 prepPoints={calculatedPrepPoints}
                 results={dynamicResults}
                 onViewCorrections={(questionNum?: number) => {

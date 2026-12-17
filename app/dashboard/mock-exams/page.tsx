@@ -29,8 +29,8 @@ export default function MockExamsPage() {
     const MOCK_PAGE_LIMIT = 5;
     const [page, setPage] = useState<number>(1);
 
-    const { useGetUserExaminations } = useExam();
-    const { useGetProfile } = useUser();
+    const { useGetUserExaminations, useGetSubject } = useExam();
+    const { useGetProfile, useGetBestScore } = useUser();
     const { isPro } = useSubscription();
     const { openPaywall } = usePaywall();
     const { data: userProfile } = useGetProfile();
@@ -39,6 +39,11 @@ export default function MockExamsPage() {
         userProfile?.data?.id ||
         (typeof window !== "undefined" ? localStorage.getItem("prepforauserid") : null) ||
         undefined;
+
+    const { data: bestScoreResponse } = useGetBestScore({
+        enable: Boolean(userId),
+    });
+    const { data: subjectsResponse } = useGetSubject();
 
     // Fetch user examinations strictly of type "mock" with pagination
     const {
@@ -127,6 +132,72 @@ export default function MockExamsPage() {
         return [];
     }, [rawList]);
 
+    const curriculums: ExamCurriculum[] = useMemo(() => {
+        const subjectsList = subjectsResponse?.data?.subjects || [];
+        const jambBestScore = bestScoreResponse?.data?.best_score ?? 0;
+
+        const formatLastAttempt = (examCode: ExamCurriculum["code"]) => {
+            const match = rawList.find((item) => {
+                const t = (item.exam_type || "").toLowerCase();
+                if (examCode === "jamb") return t === "jamb" || t === "utme";
+                if (examCode === "post_utme") return t.includes("post");
+                return t === examCode;
+            });
+            if (!match?.created_at) return "No attempts yet";
+            return new Date(match.created_at).toLocaleDateString("en-US", {
+                month: "short",
+                day: "numeric",
+                year: "numeric",
+            });
+        };
+
+        const countSubjectsFor = (aliases: string[]) => {
+            if (!subjectsList.length) return null;
+            const count = subjectsList.filter((s) =>
+                s.examTypes?.some((et) => aliases.includes(et.toLowerCase()))
+            ).length;
+            return count > 0 ? `${count} Subjects Available` : null;
+        };
+
+        const getNonJambAverage = (examCode: ExamCurriculum["code"]) => {
+            const matches = rawList.filter((item) => {
+                const t = (item.exam_type || "").toLowerCase();
+                if (examCode === "post_utme") return t.includes("post");
+                return t === examCode;
+            });
+            if (matches.length === 0) return "--";
+            const avg =
+                matches.reduce((sum, m) => sum + (m.total_score ?? 0), 0) /
+                matches.length;
+            return `${Math.round(avg)}%`;
+        };
+
+        return MOCK_CURRICULUMS.map((base) => {
+            if (base.code === "jamb") {
+                return {
+                    ...base,
+                    metricValue: String(jambBestScore),
+                    metricTotal: "/400",
+                    availableMocks:
+                        countSubjectsFor(["utme", "jamb"]) || base.availableMocks,
+                    lastAttempt: formatLastAttempt("jamb"),
+                };
+            }
+
+            const aliases =
+                base.code === "post_utme"
+                    ? ["post-utme", "post_utme"]
+                    : [base.code];
+
+            return {
+                ...base,
+                metricValue: getNonJambAverage(base.code),
+                availableMocks: countSubjectsFor(aliases) || base.availableMocks,
+                lastAttempt: formatLastAttempt(base.code),
+            };
+        });
+    }, [bestScoreResponse, subjectsResponse, rawList]);
+
     const handleStartExam = (curriculum: ExamCurriculum) => {
         if (!isPro) {
             openPaywall(
@@ -201,7 +272,7 @@ export default function MockExamsPage() {
 
                 {/* Grid: 3 columns on large screens */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                    {MOCK_CURRICULUMS.map((curriculum) => (
+                    {curriculums.map((curriculum) => (
                         <CurriculumCard
                             key={curriculum.id}
                             curriculum={curriculum}

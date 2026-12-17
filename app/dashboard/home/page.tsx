@@ -105,27 +105,29 @@ export default function DashboardHome() {
     });
     const streakSummary = streakSummaryResponse?.data || null;
 
-    // 1. Fetch Leaderboard & User Rank (same endpoints as Performance page)
+    // 1. Fetch Leaderboard & User Rank for JAMB Mock (GET /leaderboard)
     const { data: leaderboardResponse, isLoading: isLeaderboardLoading } = useGetLeaderboard(
         {
-            exam_type: activeExam,
+            exam_type: "jamb",
+            type: "mock",
             user_id: userId,
             page: 1,
             limit: 10,
         },
         {
-            name: ["leaderboard", activeExam, "", userId || ""],
-            enable: Boolean(activeExam),
+            name: ["leaderboard", "jamb", "mock", userId || ""],
+            enable: true,
         }
     );
 
     const { data: myRankResponse, isLoading: isMyRankLoading } = useGetMyLeaderboardRank(
         {
-            exam_type: activeExam,
+            exam_type: "jamb",
+            type: "mock",
         },
         {
-            name: ["leaderboard_me", activeExam, ""],
-            enable: Boolean(activeExam),
+            name: ["leaderboard_me", "jamb", "mock"],
+            enable: Boolean(userId),
         }
     );
 
