@@ -684,6 +684,28 @@ export default function StartPracticeModal({
                                 )}
                             </div>
 
+                            {/* Mode Select (Practice vs Mock) */}
+                            <CustomField
+                                as="select"
+                                label="Mode *"
+                                placeholder="Select mode"
+                                value={examMode}
+                                options={[
+                                    { label: "Practice", value: "practice" },
+                                    { label: "Mock", value: "mock" },
+                                ]}
+                                onChange={(val) => {
+                                    const nextMode = (val as "practice" | "mock") || "practice";
+                                    if (nextMode === "mock" && !isPro) {
+                                        openPaywall(
+                                            "Mock Exams are available on Prepfora Pro. Upgrade now to unlock full timed mock exam simulations!"
+                                        );
+                                        return;
+                                    }
+                                    setExamMode(nextMode);
+                                }}
+                            />
+
                             <button
                                 type="button"
                                 onClick={() => setIsSubjectDropdownOpen((prev) => !prev)}
@@ -786,28 +808,6 @@ export default function StartPracticeModal({
                                 </div>
                             )}
                         </div>
-
-                        {/* Mode Select (Practice vs Mock) */}
-                        <CustomField
-                            as="select"
-                            label="Mode *"
-                            placeholder="Select mode"
-                            value={examMode}
-                            options={[
-                                { label: "Practice", value: "practice" },
-                                { label: "Mock", value: "mock" },
-                            ]}
-                            onChange={(val) => {
-                                const nextMode = (val as "practice" | "mock") || "practice";
-                                if (nextMode === "mock" && !isPro) {
-                                    openPaywall(
-                                        "Mock Exams are available on Prepfora Pro. Upgrade now to unlock full timed mock exam simulations!"
-                                    );
-                                    return;
-                                }
-                                setExamMode(nextMode);
-                            }}
-                        />
 
                         {/* Exam Type & Year Grid */}
                         {/* Exam Type Select */}
@@ -1011,8 +1011,8 @@ export default function StartPracticeModal({
                                         className={`w-full h-13 px-4 rounded-xl border flex items-center justify-between text-left transition-all cursor-pointer ${isSelected
                                             ? "bg-[#E8FAF3] border-[#52C498] text-neutral-900 font-semibold"
                                             : isProOnlyCount
-                                            ? "bg-neutral-50 border-neutral-200 text-neutral-500 font-medium hover:border-primary-300"
-                                            : "bg-white border-neutral-200 text-neutral-800 font-medium hover:border-neutral-300"
+                                                ? "bg-neutral-50 border-neutral-200 text-neutral-500 font-medium hover:border-primary-300"
+                                                : "bg-white border-neutral-200 text-neutral-800 font-medium hover:border-neutral-300"
                                             }`}
                                     >
                                         <div className="flex items-center gap-2">
