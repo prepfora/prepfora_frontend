@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { StartPracticeModal, SubjectCardData, PracticeConfig } from "./practice";
 import NotificationsModal from "./notificationsModal";
 import { useDashboardExam } from "./dashboardContext";
-import { showError } from "@/config/toast";
+import { showNotice } from "@/config/toast";
 import useExam from "@/hooks/exam/useExam";
 import useUser from "@/hooks/useUser";
 import useNotifications from "@/hooks/useNotifications";
@@ -116,7 +116,7 @@ export default function DashboardNavbar() {
 
     const handleSelectExam = (item: { id: string; name: string }) => {
         if (item.id !== "jamb") {
-            showError(`${item.name} is coming soon!`);
+            showNotice(`${item.name} is coming soon!`);
             return;
         }
         setSelectedExam(item.id);

@@ -11,3 +11,9 @@ export const showError = (message: string) => {
         description: message,
     });
 };
+
+export const showNotice = (message: string) => {
+    toast.info("Notice", {
+        description: message,
+    });
+};
