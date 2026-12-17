@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { useRouter } from "next/navigation";
+import { CustomField } from "@/components/ui";
 import { SubjectCardData } from "./practiceSubjectCard";
 import useExam from "@/hooks/exam/useExam";
 import useSubscription, {
@@ -20,7 +21,7 @@ export interface PracticeConfig {
     subjectName: string;
     subjectDisplayName: string;
     subjects: SelectedSubjectItem[];
-    type: "practice";
+    type: "practice" | "mock";
     examType: string;
     year: string;
     school: string;
@@ -103,6 +104,7 @@ export default function StartPracticeModal({
         { name: "english", displayName: "English Language" },
     ]);
     const [selectedExamType, setSelectedExamType] = useState<string>("UTME");
+    const [examMode, setExamMode] = useState<"practice" | "mock">("practice");
     const [selectedYear, setSelectedYear] = useState<string>("2020");
     const [selectedSchool, setSelectedSchool] = useState<string>("Obafemi Awolowo University");
     const [questionCount, setQuestionCount] = useState<number>(20);
@@ -470,7 +472,7 @@ export default function StartPracticeModal({
                 subjectName: effectivePrimaryName,
                 subjectDisplayName: effectiveDisplayTitle,
                 subjects: activeSubjects,
-                type: "practice",
+                type: examMode,
                 examType: selectedExamType,
                 year: selectedYear,
                 school: isSchoolRequired ? selectedSchool : "",
@@ -784,6 +786,28 @@ export default function StartPracticeModal({
                                 </div>
                             )}
                         </div>
+
+                        {/* Mode Select (Practice vs Mock) */}
+                        <CustomField
+                            as="select"
+                            label="Mode *"
+                            placeholder="Select mode"
+                            value={examMode}
+                            options={[
+                                { label: "Practice", value: "practice" },
+                                { label: "Mock", value: "mock" },
+                            ]}
+                            onChange={(val) => {
+                                const nextMode = (val as "practice" | "mock") || "practice";
+                                if (nextMode === "mock" && !isPro) {
+                                    openPaywall(
+                                        "Mock Exams are available on Prepfora Pro. Upgrade now to unlock full timed mock exam simulations!"
+                                    );
+                                    return;
+                                }
+                                setExamMode(nextMode);
+                            }}
+                        />
 
                         {/* Exam Type & Year Grid */}
                         {/* Exam Type Select */}
