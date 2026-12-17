@@ -25,7 +25,7 @@ export default function Practice() {
 
     return (
         <div className="w-full flex flex-col gap-6 max-w-[1400px] mx-auto pb-10">
-            <LastPracticeSummary />
+            {/* <LastPracticeSummary /> */}
             <PracticeHub
                 onStartPractice={handleStartPractice}
                 onDeleteExam={handleDeleteExam}
