@@ -21,6 +21,7 @@ import {
     ICreateExaminationPayload, 
     IUpdateExaminationPayload, 
     IExaminationReturn,
+    IExaminationAnalyticsReturn,
     IEndExaminationResponse,
     IQuestionMultipleResponse 
 } from "@/types/exam";
@@ -359,6 +360,25 @@ const useExam = () => {
         });
     };
 
+    const useGetExaminationAnalytics = (
+        id?: string,
+        params?: {
+            user_id?: string;
+            subject?: string;
+        }
+    ) => {
+        const cleanParams: Record<string, unknown> = {};
+        if (params?.user_id) cleanParams.user_id = params.user_id;
+        if (params?.subject) cleanParams.subject = params.subject;
+
+        return useUnsecureFetchDataNoCache<IExaminationAnalyticsReturn>({
+            endpoint: `${URLS.EXAMINATION}/${id}/analytics`,
+            name: id ? [URLS.EXAMINATION, id, "analytics"] : [URLS.EXAMINATION, "analytics"],
+            params: cleanParams,
+            enable: Boolean(id),
+        });
+    };
+
 
     const formik = useFormik<IAuthUser>({
         initialValues: {
@@ -418,6 +438,7 @@ const useExam = () => {
         useGetSubject,
         useGetUserExaminations,
         useGetExaminationById,
+        useGetExaminationAnalytics,
         createExamination,
         updateExamination,
         deleteExamination,

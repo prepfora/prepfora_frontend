@@ -123,4 +123,63 @@ export interface IExaminationReturn {
     created_at?: string;
     updated_at?: string;
     isDeleted?: boolean;
-}
+}
+
+export interface IExaminationTopicGap {
+    id?: string;
+    subject?: string | null;
+    topic: string;
+    missed_questions?: string | number;
+    error_reason?: string;
+}
+
+export interface IExaminationSubjectAnalytics {
+    subject: string;
+    display_name: string;
+    canonical_subject: string;
+    total_questions: number;
+    answered: number;
+    correct: number;
+    failed: number;
+    unanswered: number;
+    missed: number;
+    accuracy_percentage: number;
+    score_percentage: number;
+    jamb_score?: number | null;
+    time_spent: string;
+    time_spent_seconds: number;
+    topic_gaps?: IExaminationTopicGap[];
+}
+
+export interface IExaminationAnalyticsResponse {
+    examination_id: string;
+    user_id: string;
+    title: string;
+    exam_type: string;
+    exam_year: string;
+    type: string;
+    is_completed: boolean;
+    completed_at?: string | null;
+    created_at?: string | null;
+    score: number;
+    max_score: number;
+    total_questions: number;
+    total_answered: number;
+    total_correct: number;
+    total_failed: number;
+    total_unanswered: number;
+    overall_accuracy_percentage: number;
+    overall_score_percentage: number;
+    score_summary: string;
+    time_spent: string;
+    time_spent_seconds: number;
+    ai_strategy_advice: string;
+    subjects?: IExaminationSubjectAnalytics[];
+    topic_gaps?: IExaminationTopicGap[];
+}
+
+export interface IExaminationAnalyticsReturn {
+    success: boolean;
+    message: string;
+    data?: IExaminationAnalyticsResponse | null;
+}
