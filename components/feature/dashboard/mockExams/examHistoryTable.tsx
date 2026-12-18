@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import { ExamHistoryItem } from "./mockExamTypes";
 
 interface ExamHistoryTableProps {
@@ -88,7 +89,11 @@ export default function ExamHistoryTable({
                             </tr>
                         ) : (
                             items.map((item) => (
-                                <tr key={item.id} className="hover:bg-neutral-50/60 transition-colors">
+                                <tr
+                                    key={item.id}
+                                    onClick={() => onViewAnalysis(item)}
+                                    className="hover:bg-neutral-50/60 transition-colors cursor-pointer"
+                                >
                                     <td className="py-4 px-6 text-sm font-bold text-neutral-900">
                                         {item.examTitle}
                                     </td>
@@ -107,13 +112,13 @@ export default function ExamHistoryTable({
                                         </span>
                                     </td>
                                     <td className="py-4 px-6 text-sm">
-                                        <button
-                                            type="button"
-                                            onClick={() => onViewAnalysis(item)}
+                                        <Link
+                                            href={`/dashboard/mock-exams/${item.id}/analytics`}
+                                            onClick={(e) => e.stopPropagation()}
                                             className="text-[#2563EB] font-semibold hover:underline cursor-pointer transition-colors"
                                         >
                                             View Analysis
-                                        </button>
+                                        </Link>
                                     </td>
                                 </tr>
                             ))
