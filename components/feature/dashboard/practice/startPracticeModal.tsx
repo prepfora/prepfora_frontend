@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import { CustomField } from "@/components/ui";
 import { SubjectCardData } from "./practiceSubjectCard";
 import useExam from "@/hooks/exam/useExam";
 import useSubscription, {
@@ -123,10 +122,12 @@ export default function StartPracticeModal({
 
     // Dropdown open states
     const [isSubjectDropdownOpen, setIsSubjectDropdownOpen] = useState(false);
+    const [isModeDropdownOpen, setIsModeDropdownOpen] = useState(false);
     const [isExamTypeDropdownOpen, setIsExamTypeDropdownOpen] = useState(false);
     const [isSchoolDropdownOpen, setIsSchoolDropdownOpen] = useState(false);
 
     const subjectDropdownRef = useRef<HTMLDivElement>(null);
+    const modeDropdownRef = useRef<HTMLDivElement>(null);
     const examTypeDropdownRef = useRef<HTMLDivElement>(null);
     const schoolDropdownRef = useRef<HTMLDivElement>(null);
     const wasOpenRef = useRef(false);
@@ -137,8 +138,11 @@ export default function StartPracticeModal({
     }, [subjectsData?.data?.subjects]);
 
     const isUtmeExam = selectedExamType.trim().toLowerCase() === "utme";
+    const isMockMode = examMode === "mock";
     const maxUtmeSubjects = 4;
-    const hasRequiredSubjects = isUtmeExam
+    const hasRequiredSubjects = isMockMode
+        ? selectedSubjects.length === maxUtmeSubjects
+        : isUtmeExam
         ? selectedSubjects.length >= 1 && selectedSubjects.length <= maxUtmeSubjects
         : selectedSubjects.length === 1;
     const subjectCount = Math.max(1, selectedSubjects.length);
@@ -685,26 +689,67 @@ export default function StartPracticeModal({
                             </div>
 
                             {/* Mode Select (Practice vs Mock) */}
-                            <CustomField
-                                as="select"
-                                label="Mode *"
-                                placeholder="Select mode"
-                                value={examMode}
-                                options={[
-                                    { label: "Practice", value: "practice" },
-                                    { label: "Mock", value: "mock" },
-                                ]}
-                                onChange={(val) => {
-                                    const nextMode = (val as "practice" | "mock") || "practice";
-                                    if (nextMode === "mock" && !isPro) {
-                                        openPaywall(
-                                            "Mock Exams are available on Prepfora Pro. Upgrade now to unlock full timed mock exam simulations!"
-                                        );
-                                        return;
-                                    }
-                                    setExamMode(nextMode);
-                                }}
-                            />
+                            <div className="flex flex-col gap-1.5 relative" ref={modeDropdownRef}>
+                                <label className="text-xs font-semibold text-neutral-700">
+                                    Mode *
+                                </label>
+                                <button
+                                    type="button"
+                                    onClick={() => setIsModeDropdownOpen((prev) => !prev)}
+                                    className="w-full h-11 px-3 bg-white border border-neutral-300 rounded-xl text-xs sm:text-sm font-medium text-neutral-800 hover:border-neutral-400 flex items-center justify-between text-left transition-colors cursor-pointer shadow-xs"
+                                >
+                                    <span className="truncate capitalize">{examMode}</span>
+                                    <svg
+                                        width="14"
+                                        height="14"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="2"
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        className={`text-neutral-500 transition-transform duration-200 ${
+                                            isModeDropdownOpen ? "rotate-180" : ""
+                                        }`}
+                                    >
+                                        <polyline points="6 9 12 15 18 9" />
+                                    </svg>
+                                </button>
+
+                                {isModeDropdownOpen && (
+                                    <div className="absolute top-[68px] left-0 right-0 bg-white border border-neutral-200 rounded-xl shadow-xl py-1 z-30">
+                                        {(["practice", "mock"] as const).map((mode) => (
+                                            <button
+                                                key={mode}
+                                                type="button"
+                                                onClick={() => {
+                                                    setIsModeDropdownOpen(false);
+                                                    if (mode === "mock" && !isPro) {
+                                                        openPaywall(
+                                                            "Mock Exams are available on Prepfora Pro. Upgrade now to unlock full timed mock exam simulations!"
+                                                        );
+                                                        return;
+                                                    }
+                                                    setExamMode(mode);
+                                                }}
+                                                className={`w-full text-left px-3.5 py-2 text-xs sm:text-sm capitalize transition-colors cursor-pointer ${
+                                                    examMode === mode
+                                                        ? "bg-primary-50 text-primary-300 font-bold"
+                                                        : "text-neutral-700 hover:bg-neutral-50"
+                                                }`}
+                                            >
+                                                {mode}
+                                            </button>
+                                        ))}
+                                    </div>
+                                )}
+
+                                {isMockMode && selectedSubjects.length !== maxUtmeSubjects && (
+                                    <span className="text-[11px] font-medium text-amber-600">
+                                        Mock mode requires {maxUtmeSubjects} subjects ({selectedSubjects.length}/{maxUtmeSubjects} selected)
+                                    </span>
+                                )}
+                            </div>
 
                             <button
                                 type="button"
